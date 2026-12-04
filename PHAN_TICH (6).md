@@ -20,18 +20,18 @@ Lời gọi ban đầu: months_to_goal(1000000, 5000000, 800000).
 
 * Với balance = 0, goal = 1.000.000, monthly = 300.000, số dư tăng qua từng tháng: 0 -> 300.000 -> 600.000 -> 900.000 -> 1.200.000. Điều kiện balance == goal không bao giờ đúng vì số dư nhảy từ 900.000 vượt qua 1.000.000 thành 1.200.000 ngay ở tháng thứ 4.
 * Chuyện gì xảy ra: Hàm không dừng ở 1.200.000 mà tiếp tục cộng thêm 300.000 vô hạn (1.500.000, 1.800.000, ...), khiến call stack phình to đến giới hạn đệ quy của Python và báo RecursionError (tương tự khi balance ban đầu đã lớn hơn goal).
-* Cách sửa cơ sở: Đổi điều kiện dừng thành if balance >= goal: return 0 để xử lý cả trường hợp bằng đúng mục tiêu lẫn vượt mục tiêu (đã có sẵn hoặc vượt ở tháng cuối).
+* Cách sửa cơ sở: Đổi điều kiện dừng thành if balance >= goal: return 0 để xử lý cả trường hợp bằng đúng mục tiêu lẫn vượt mục tiêu.
 
 ## 3. Góp 0đ: kiểm tra cần thêm
 
-* Khi monthly == 0 (hoặc monthly < 0), balance + monthly không tăng (hoặc giảm), nên lời gọi đệ quy không tiến về cơ sở balance >= goal (nếu ban đầu balance < goal).
+* Khi monthly == 0 hoặc monthly < 0, balance + monthly không tăng (hoặc giảm), nên lời gọi đệ quy không tiến về cơ sở balance >= goal nếu ban đầu balance < goal.
 * Cần kiểm tra: if monthly <= 0: return None.
-* Đặt ở đâu: Đặt ngay sau điều kiện if balance >= goal: return 0 ở đầu hàm (nếu số dư đã đạt mục tiêu thì cần 0 tháng; nếu chưa đạt mà mức góp không dương thì không bao giờ đạt nên trả về None).
+* Đặt ở đâu: Đặt ngay sau điều kiện if balance >= goal: return 0 ở đầu hàm.
 
 ## 4. Số tầng với mục tiêu 100 triệu; vì sao vẫn RecursionError
 
-* Với balance = 0, goal = 100.000.000, monthly = 50.000, số tháng cần là $100.000.000 / 50.000 = 2.000$ tháng, tức cần 2.000 tầng đệ quy (từ tầng 1 với balance = 0 đến tầng 2.001 với balance = 100.000.000).
-* Vì sao vẫn báo RecursionError: Giới hạn độ sâu đệ quy mặc định của Python (sys.getrecursionlimit()) thường là 1.000 khung ngăn xếp. Với 2.000 tầng đệ quy (hoặc các mục tiêu dài hạn hàng chục nghìn tháng), số khung stack vượt quá 1.000 nên Python báo RecursionError.
+* Với balance = 0, goal = 100.000.000, monthly = 50.000, số tháng cần là $100.000.000 / 50.000 = 2.000$ tháng, tức cần 2.000 tầng đệ quy từ tầng 1 với balance = 0 đến tầng 2.001 với balance = 100.000.000.
+* Vì sao vẫn báo RecursionError: Giới hạn độ sâu đệ quy mặc định của Python thường là 1.000 khung ngăn xếp. Với 2.000 tầng đệ quy (hoặc các mục tiêu dài hạn hàng chục nghìn tháng), số khung stack vượt quá 1.000 nên Python báo RecursionError.
 
 ## 5. Cách vòng lặp; so sánh bộ nhớ phụ
 
@@ -54,13 +54,13 @@ def months_to_goal(balance, goal, monthly):
 
 | Cách | Bộ nhớ phụ |
 | --- | --- |
-| Đệ quy | $O(n)$ (mỗi tháng/tầng đệ quy tạo thêm một khung trên call stack) |
-| Vòng lặp | $O(1)$ (chỉ dùng một số biến cố định như months và current, không phụ thuộc vào $n$) |
+| Đệ quy | O(n) (mỗi tháng/tầng đệ quy tạo thêm một khung trên call stack) |
+| Vòng lặp | O(1) (chỉ dùng một số biến cố định như months và current, không phụ thuộc vào $n$) |
 
 ## 6. Vì sao không dùng sys.setrecursionlimit(100000)
 
-* Tăng giới hạn đệ quy chỉ dời ngưỡng lỗi chứ không giải quyết gốc rễ: với mục tiêu dài hạn hơn nữa (ví dụ 100.000+ tháng) vẫn có thể chạm ngưỡng hoặc làm tràn stack C của tiến trình Python, gây sập ứng dụng (Segmentation fault / crash) mà không bắt được ngoại lệ gọn gàng.
-* Call stack tốn bộ nhớ tỷ lệ thuận với số tháng $O(n)$, trong khi bài toán đếm số tháng cộng dồn tuyến tính vốn tự nhiên phù hợp với vòng lặp $O(1)$ bộ nhớ phụ.
+* Tăng giới hạn đệ quy chỉ dời ngưỡng lỗi chứ không giải quyết gốc rễ: với mục tiêu dài hạn hơn nữa vẫn có thể chạm ngưỡng hoặc làm tràn stack C của tiến trình Python, gây sập ứng dụng (Segmentation fault / crash) mà không bắt được ngoại lệ gọn gàng.
+* Call stack tốn bộ nhớ tỷ lệ thuận với số tháng O(n), trong khi bài toán đếm số tháng cộng dồn tuyến tính vốn tự nhiên phù hợp với vòng lặp O(1) bộ nhớ phụ.
 
 ## 7. Bốn bộ dữ liệu thử và kết quả mong đợi
 
