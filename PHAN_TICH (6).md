@@ -1,76 +1,72 @@
-# Phân tích và thiết kế: EVN Neighborhood Billing CLI (Tổ dân phố 12)
+# Phân tích lỗi: số tháng tiết kiệm "Heo đất"
 
-## 1. Input / Output của từng chức năng
+## 1. Chạy tay ví dụ 5 tháng
 
-Bảng giá bậc thang sử dụng (TIERS):
-- Bậc 1: 50 kWh đầu × 1.893đ/kWh
-- Bậc 2: 50 kWh tiếp × 1.956đ/kWh
-- Bậc 3: 100 kWh tiếp × 2.271đ/kWh
-- Bậc 4: 100 kWh tiếp × 2.860đ/kWh
-- Bậc 5: 100 kWh tiếp × 3.197đ/kWh
-- Bậc 6: Trên 400 kWh (None) × 3.302đ/kWh
+Lời gọi ban đầu: months_to_goal(1000000, 5000000, 800000).
 
-| Chức năng | Input (kiểu / thao tác) | Output trường hợp thường | Output trong các bẫy (Edge Cases) |
-|---|---|---|---|
-| **Chức năng 1.1: Xem tất cả các hộ** | Chọn 1 ở menu chính, sau đó chọn 1 ở menu phụ | In từng dòng theo định dạng: <mã> \| <tên> \| <kWh> kWh \| <tiền> (ví dụ PE001 \| Nguyễn Văn Hòa \| 230 kWh \| 505.350đ) | - Chọn sai ở menu phụ: in Lựa chọn không hợp lệ. và hỏi lại menu phụ.<br>- Hộ 0 kWh (PE004): in PE004 \| Đỗ Khánh Vy \| 0 kWh \| 0đ. |
-| **Chức năng 1.2: Chi tiết bậc của một hộ** | Chọn 1 ở menu chính, chọn 2 ở menu phụ, nhập mã khách hàng (str, không phân biệt hoa/thường, có thể có khoảng trắng) | Với mỗi bậc có tiêu thụ (kWh > 0), in Bậc <i>: <kWh> kWh = <tiền> (từ bậc 1 trở đi) | - 0 kWh: in Tháng này không dùng điện.<br>- Mã không tồn tại: in Lỗi: Không có khách hàng <MÃ>.<br>- Ranh giới bậc: 50 kWh chỉ có Bậc 1; 51 kWh có Bậc 1 (50 kWh) và Bậc 2 (1 kWh); > 400 kWh dùng Bậc 6. |
-| **Chức năng 2: Ghi chỉ số mới** | Chọn 2 ở menu chính, nhập mã khách hàng (str) và chỉ số mới (str đại diện số nguyên không âm) | Cập nhật chỉ số mới của hộ và in: Đã ghi <mã>: <kWh> kWh, <tiền>. | - Mã không có: Lỗi: Không có khách hàng <MÃ><br>- Không phải số nguyên không âm (ví dụ 1o0, -5, chữ): Lỗi: Chỉ số phải là số nguyên không âm<br>- Chỉ số mới nhỏ hơn chỉ số cũ: Lỗi: Chỉ số mới không được nhỏ hơn chỉ số cũ (<cũ>)<br>- Mọi lỗi đều giữ nguyên dữ liệu cũ. |
-| **Chức năng 3: Tổng tiền cả tổ** | Chọn 3 ở menu chính | In Tổng tiền điện cả tổ: <tiền> (cộng đệ quy tiền điện tất cả các hộ, không đổi dữ liệu) | - Danh sách hộ rỗng: tổng tiền là 0đ. |
-| **Chức năng 4: Hộ dùng nhiều điện nhất** | Chọn 4 ở menu chính | In Dùng nhiều nhất: <mã> - <tên> (<kWh> kWh) (bằng nhau lấy hộ đứng trước, không dùng max()) | - Danh sách rỗng (top_user([]) trả về None): xử lý an toàn không sập chương trình. |
-| **Chức năng 5: Thoát** | Chọn 5 ở menu chính | In Đã chốt sổ ghi điện. Tạm biệt! và kết thúc chương trình | - Nhập sai lựa chọn ở menu chính: in Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5. và hỏi lại menu chính. |
+| Tầng | balance | Gọi tiếp | Giá trị trả về |
+| --- | --- | --- | --- |
+| 1 | 1.000.000 | months_to_goal(1800000, 5000000, 800000) | None (do thiếu return ở bước đệ quy) |
+| 2 | 1.800.000 | months_to_goal(2600000, 5000000, 800000) | None |
+| 3 | 2.600.000 | months_to_goal(3400000, 5000000, 800000) | None |
+| 4 | 3.400.000 | months_to_goal(4200000, 5000000, 800000) | None |
+| 5 | 4.200.000 | months_to_goal(5000000, 5000000, 800000) | None |
+| 6 | 5.000.000 | Không gọi tiếp (balance == goal) | 0 |
 
----
+* Tầng trả về None và lý do: Tầng 6 trả về 0 vì đạt điều kiện balance == goal, nhưng tầng 5 (và các tầng 4, 3, 2, 1) viết months_to_goal(balance + monthly, goal, monthly) + 1 mà quên từ khóa return. Khi tầng 6 trả về 0, tầng 5 tính xong biểu thức 0 + 1 nhưng không trả kết quả về cho tầng 4, nên mặc định trả về None.
+* Vì sao lỗi là TypeError: Khi tầng 5 trả về None, tầng 4 thực hiện phép cộng None + 1. Python không hỗ trợ toán tử + giữa NoneType và int, dẫn đến TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'.
 
-## 2. Luồng chương trình
+## 2. Điều kiện balance == goal và cơ sở đúng
 
-1. Khởi tạo danh sách khách hàng bằng customers = make_customers().
-2. Vào vòng lặp chính (main()):
-   - Gọi show_menu() để in menu chính (1..5).
-   - Đọc chuỗi lựa chọn choice = input("Chọn chức năng (1-5): ").strip().
-   - Nếu choice == "1": gọi view_menu(customers):
-     - Lặp menu phụ: in 1. Tất cả các hộ  2. Chi tiết bậc của một hộ, đọc sub_choice = input("Chọn cách xem: ").strip().
-     - Nếu sub_choice == "1": in từng hộ <mã> | <tên> | <kWh> kWh | <tiền> rồi thoát menu phụ về menu chính.
-     - Nếu sub_choice == "2": đọc mã khách hàng, tìm hộ (chuẩn hóa .strip().upper()). Nếu không thấy, in Lỗi: Không có khách hàng <MÃ> và quay lại menu chính. Nếu thấy: tính kwh = usage(cust); nếu kwh == 0 in Tháng này không dùng điện., ngược lại in từng (level, kwh_tier, amount) từ breakdown(kwh, TIERS) dưới dạng Bậc {level}: {kwh_tier} kWh = {money(amount)}; sau đó quay lại menu chính.
-     - Nếu sub_choice khác "1" và "2": in Lựa chọn không hợp lệ. và lặp lại menu phụ.
-   - Nếu choice == "2":
-     - Đọc code và reading_text, gọi update_reading(customers, code, reading_text) trong khối try...except ValueError as err.
-     - Nếu thành công: tính kwh = usage(cust) và amount = bill(kwh, TIERS), in Đã ghi {cust[0]}: {kwh} kWh, {money(amount)}..
-     - Nếu lỗi ValueError: in Lỗi: {err}.
-   - Nếu choice == "3":
-     - Tính total = total_bill(customers, TIERS), in Tổng tiền điện cả tổ: {money(total)}.
-   - Nếu choice == "4":
-     - Tìm best = top_user(customers). Nếu best is not None, in Dùng nhiều nhất: {best[0]} - {best[1]} ({usage(best)} kWh).
-   - Nếu choice == "5":
-     - In Đã chốt sổ ghi điện. Tạm biệt! và thoát vòng lặp.
-   - Các trường hợp khác:
-     - In Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5..
+* Với balance = 0, goal = 1.000.000, monthly = 300.000, số dư tăng qua từng tháng: 0 -> 300.000 -> 600.000 -> 900.000 -> 1.200.000. Điều kiện balance == goal không bao giờ đúng vì số dư nhảy từ 900.000 vượt qua 1.000.000 thành 1.200.000 ngay ở tháng thứ 4.
+* Chuyện gì xảy ra: Hàm không dừng ở 1.200.000 mà tiếp tục cộng thêm 300.000 vô hạn (1.500.000, 1.800.000, ...), khiến call stack phình to đến giới hạn đệ quy của Python và báo RecursionError (tương tự khi balance ban đầu đã lớn hơn goal).
+* Cách sửa cơ sở: Đổi điều kiện dừng thành if balance >= goal: return 0 để xử lý cả trường hợp bằng đúng mục tiêu lẫn vượt mục tiêu (đã có sẵn hoặc vượt ở tháng cuối).
 
----
+## 3. Góp 0đ: kiểm tra cần thêm
 
-## 3. Bốn hàm đệ quy
+* Khi monthly == 0 (hoặc monthly < 0), balance + monthly không tăng (hoặc giảm), nên lời gọi đệ quy không tiến về cơ sở balance >= goal (nếu ban đầu balance < goal).
+* Cần kiểm tra: if monthly <= 0: return None.
+* Đặt ở đâu: Đặt ngay sau điều kiện if balance >= goal: return 0 ở đầu hàm (nếu số dư đã đạt mục tiêu thì cần 0 tháng; nếu chưa đạt mà mức góp không dương thì không bao giờ đạt nên trả về None).
 
-| Hàm | Trường hợp cơ sở | Bước đệ quy | Vì sao dừng |
-|---|---|---|---|
-| bill(kwh, tiers) | kwh <= 0 hoặc not tiers -> trả về 0; hoặc cap is None hoặc kwh <= cap -> trả về kwh * price | cap * price + bill(kwh - cap, tiers[1:]) | Mỗi bước kwh giảm đi cap > 0 hoặc danh sách tiers[1:] ngắn lại 1 bậc cho đến khi hết kwh hoặc chạm bậc cuối (cap is None). |
-| breakdown(kwh, tiers, level=1) | kwh <= 0 hoặc not tiers -> trả về []; hoặc cap is None hoặc kwh <= cap -> trả về [(level, kwh, kwh * price)] | [(level, cap, cap * price)] + breakdown(kwh - cap, tiers[1:], level + 1) | Số lượng bậc trong TIERS hữu hạn và kwh giảm dần sau mỗi bậc nên luôn chạm cơ sở. |
-| total_bill(customers, tiers) | not customers (danh sách rỗng) -> trả về 0 | bill(usage(customers[0]), tiers) + total_bill(customers[1:], tiers) | Mỗi bước cắt bỏ phần tử đầu customers[1:], độ dài danh sách giảm 1 đến khi rỗng ([]). |
-| top_user(customers) | not customers -> trả về None; len(customers) == 1 -> trả về customers[0] | So sánh usage(customers[0]) với top_user(customers[1:]), trả về hộ có usage lớn hơn (bằng nhau lấy customers[0] đứng trước) | Danh sách customers[1:] thu nhỏ dần về độ dài 1 hoặc 0. |
+## 4. Số tầng với mục tiêu 100 triệu; vì sao vẫn RecursionError
 
-### Chạy tay bill(230, TIERS) từng tầng
+* Với balance = 0, goal = 100.000.000, monthly = 50.000, số tháng cần là $100.000.000 / 50.000 = 2.000$ tháng, tức cần 2.000 tầng đệ quy (từ tầng 1 với balance = 0 đến tầng 2.001 với balance = 100.000.000).
+* Vì sao vẫn báo RecursionError: Giới hạn độ sâu đệ quy mặc định của Python (sys.getrecursionlimit()) thường là 1.000 khung ngăn xếp. Với 2.000 tầng đệ quy (hoặc các mục tiêu dài hạn hàng chục nghìn tháng), số khung stack vượt quá 1.000 nên Python báo RecursionError.
 
-| Tầng | kwh còn lại | Bậc (tiers[0]) | kwh tính ở bậc | Tiền bậc |
-|---|---|---|---|---|
-| Tầng 1 | 230 | Bậc 1: (50, 1893) | 50 | 50 × 1.893 = 94.650 |
-| Tầng 2 | 180 | Bậc 2: (50, 1956) | 50 | 50 × 1.956 = 97.800 |
-| Tầng 3 | 130 | Bậc 3: (100, 2271) | 100 | 100 × 2.271 = 227.100 |
-| Tầng 4 | 30 | Bậc 4: (100, 2860) | 30 (cơ sở kwh <= cap) | 30 × 2.860 = 85.800 |
+## 5. Cách vòng lặp; so sánh bộ nhớ phụ
 
-Tổng cộng trả về ngược lên Tầng 1: 94.650 + 97.800 + 227.100 + 85.800 = 505.350 (đồng).
+Hàm viết lại bằng vòng lặp:
 
----
+```
+def months_to_goal(balance, goal, monthly):
+    if balance >= goal:
+        return 0
+    if monthly <= 0:
+        return None
 
-## 4. Độ sâu đệ quy và bài toán 2.000 hộ
+    months = 0
+    current = balance
+    while current < goal:
+        current += monthly
+        months += 1
+    return months
+```
 
-- **Độ sâu đệ quy của bill(kwh, tiers):** Phụ thuộc vào **số bậc** (len(tiers)), **không** phụ thuộc vào kwh. Với TIERS có 6 bậc, độ sâu tối đa luôn <= 6 tầng dù kwh là 0 hay 100.000.
-- **Độ sâu đệ quy của total_bill(customers, tiers):** Phụ thuộc vào **số lượng hộ** (len(customers)), cần tối đa len(customers) + 1 khung gọi đệ quy.
-- **Nếu tổ có 2.000 hộ:** total_bill cần khoảng 2.001 tầng đệ quy, vượt quá giới hạn đệ quy mặc định của Python (sys.getrecursionlimit(), khoảng 1.000 tầng) và sẽ gây RecursionError nếu gọi trực tiếp trên toàn bộ 2.000 hộ trong một lần đệ quy.
+| Cách | Bộ nhớ phụ |
+| --- | --- |
+| Đệ quy | $O(n)$ (mỗi tháng/tầng đệ quy tạo thêm một khung trên call stack) |
+| Vòng lặp | $O(1)$ (chỉ dùng một số biến cố định như months và current, không phụ thuộc vào $n$) |
+
+## 6. Vì sao không dùng sys.setrecursionlimit(100000)
+
+* Tăng giới hạn đệ quy chỉ dời ngưỡng lỗi chứ không giải quyết gốc rễ: với mục tiêu dài hạn hơn nữa (ví dụ 100.000+ tháng) vẫn có thể chạm ngưỡng hoặc làm tràn stack C của tiến trình Python, gây sập ứng dụng (Segmentation fault / crash) mà không bắt được ngoại lệ gọn gàng.
+* Call stack tốn bộ nhớ tỷ lệ thuận với số tháng $O(n)$, trong khi bài toán đếm số tháng cộng dồn tuyến tính vốn tự nhiên phù hợp với vòng lặp $O(1)$ bộ nhớ phụ.
+
+## 7. Bốn bộ dữ liệu thử và kết quả mong đợi
+
+| Trường hợp | Đầu vào (balance, goal, monthly) | Kết quả mong đợi |
+| --- | --- | --- |
+| Số dư vượt mục tiêu | (6000000, 5000000, 800000) | 0 |
+| Góp vượt ở tháng cuối | (0, 1000000, 300000) | 4 |
+| Góp 0đ | (1000000, 5000000, 0) | None |
+| Mục tiêu cần 20.000 tháng | (0, 100000000, 5000) | 20000 |
