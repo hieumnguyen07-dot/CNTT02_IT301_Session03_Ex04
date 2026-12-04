@@ -6,7 +6,7 @@ Lời gọi ban đầu: months_to_goal(1000000, 5000000, 800000).
 
 | Tầng | balance | Gọi tiếp | Giá trị trả về |
 | --- | --- | --- | --- |
-| 1 | 1.000.000 | months_to_goal(1800000, 5000000, 800000) | None (do thiếu return ở bước đệ quy) |
+| 1 | 1.000.000 | months_to_goal(1800000, 5000000, 800000) | None |
 | 2 | 1.800.000 | months_to_goal(2600000, 5000000, 800000) | None |
 | 3 | 2.600.000 | months_to_goal(3400000, 5000000, 800000) | None |
 | 4 | 3.400.000 | months_to_goal(4200000, 5000000, 800000) | None |
